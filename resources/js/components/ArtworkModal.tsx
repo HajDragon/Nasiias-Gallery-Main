@@ -51,6 +51,17 @@ export function ArtworkModal({
 
     const imageUrl = artwork.image_url;
 
+    // Stay mounted while the exit animation plays; matches its duration-200.
+    const [closing, setClosing] = useState(false);
+    const close = useCallback(() => setClosing(true), []);
+
+    useEffect(() => {
+        if (!closing) return;
+        const timer = setTimeout(onClose, 200);
+
+        return () => clearTimeout(timer);
+    }, [closing, onClose]);
+
     // Fetch comments on mount
     const fetchComments = useCallback(async () => {
         try {
@@ -113,7 +124,7 @@ export function ArtworkModal({
     useEffect(() => {
         const handleEscape = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
-                onClose();
+                close();
             }
         };
 
@@ -124,11 +135,11 @@ export function ArtworkModal({
             window.removeEventListener('keydown', handleEscape);
             document.body.style.overflow = '';
         };
-    }, [onClose]);
+    }, [close]);
 
     const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
         if (event.target === event.currentTarget) {
-            onClose();
+            close();
         }
     };
 
@@ -155,6 +166,9 @@ export function ArtworkModal({
             } else if (response.status === 401) {
                 // Redirect to login if not authenticated
                 window.location.href = '/login';
+            } else if (response.status === 403) {
+                // The `verified` middleware: email not confirmed yet.
+                window.location.href = '/email/verify';
             } else {
                 setInteractionError(
                     t(
@@ -229,6 +243,8 @@ export function ArtworkModal({
                 requestAnimationFrame(adjustTextareaHeight);
             } else if (response.status === 401) {
                 window.location.href = '/login';
+            } else if (response.status === 403) {
+                window.location.href = '/email/verify';
             } else {
                 const data = await response.json().catch(() => null);
                 setCommentError(
@@ -252,12 +268,20 @@ export function ArtworkModal({
         <>
             <Head title={artwork.title || t('gallery.show_title')} />
             <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 backdrop-blur-sm sm:p-6"
+                className={`fixed inset-0 z-50 flex items-center justify-center bg-background/90 backdrop-blur-sm sm:p-6 ${
+                    closing
+                        ? 'duration-200 fade-out-0 fill-mode-forwards motion-safe:animate-out'
+                        : 'duration-300 fade-in-0 motion-safe:animate-in'
+                }`}
                 role="presentation"
                 onMouseDown={handleBackdropClick}
             >
                 <div
-                    className="grid h-full w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-background shadow-2xl sm:h-[min(82vh,760px)] sm:max-w-5xl sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] sm:grid-rows-[minmax(0,1fr)]"
+                    className={`grid h-full w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-background shadow-2xl sm:h-[min(82vh,760px)] sm:max-w-5xl sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] sm:grid-rows-[minmax(0,1fr)] ${
+                        closing
+                            ? 'duration-200 ease-in fill-mode-forwards zoom-out-95 slide-out-to-bottom-8 motion-safe:animate-out'
+                            : 'duration-300 ease-out zoom-in-95 slide-in-from-bottom-8 motion-safe:animate-in'
+                    }`}
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="artwork-dialog-title"
@@ -287,7 +311,7 @@ export function ArtworkModal({
                             </p>
                             <button
                                 type="button"
-                                onClick={onClose}
+                                onClick={close}
                                 className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border/15 transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
                                 aria-label={t('artwork.close')}
                             >

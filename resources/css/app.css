@@ -1,4 +1,6 @@
 @import 'tailwindcss' source(none);
+/* Supplies the animate-in/out classes the sidebar, dialogs and menus already use. */
+@import 'tw-animate-css';
 @import '../../public/css/fonts.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -253,6 +255,9 @@ body:has(.gallery-surface) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    [data-slot^='sheet-'] {
+        animation: none !important;
+    }
     .artwork-click-ring {
         animation: none;
     }
