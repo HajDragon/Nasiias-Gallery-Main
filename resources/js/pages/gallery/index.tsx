@@ -5,19 +5,18 @@ import { ChevronLeft } from 'lucide-react';
 import Header from '@/components/Header';
 import FilterBar from '@/components/FilterBar';
 import ArtworkHoverCue from '@/components/ArtworkHoverCue';
+import { ArtworkModal } from '@/components/ArtworkModal';
 import ContactFooter from '@/components/ContactFooter';
+import { useArtworkModal } from '@/hooks/use-artwork-modal';
 import { useTranslation } from '@/lib/i18n';
 
 interface Artwork {
     id: number;
     title: string | null;
-    description: string | null;
     alt_text: string;
     image_url: string;
+    image_srcset?: string | null;
     category: { name: string; slug: string } | null;
-    view_count: number;
-    like_count: number;
-    created_at: string | null;
 }
 
 interface GalleryIndexProps {
@@ -47,6 +46,7 @@ export default function GalleryIndex({
     selectedCategory,
 }: GalleryIndexProps) {
     const { t } = useTranslation();
+    const modal = useArtworkModal();
 
     // FilterBar works with category names, but the URL/back-end use slugs.
     const activeCategoryName =
@@ -113,6 +113,17 @@ export default function GalleryIndex({
                                 >
                                     <Link
                                         href={`/gallery/${artwork.id}`}
+                                        onClick={(event) => {
+                                            // Keep new-tab/modified clicks native.
+                                            if (
+                                                event.metaKey ||
+                                                event.ctrlKey ||
+                                                event.shiftKey
+                                            )
+                                                return;
+                                            event.preventDefault();
+                                            void modal.open(artwork.id);
+                                        }}
                                         className="group/image relative block w-full cursor-zoom-in overflow-hidden hover:z-10"
                                         aria-label={t('artwork.open', {
                                             title:
@@ -125,6 +136,12 @@ export default function GalleryIndex({
                                         >
                                             <img
                                                 src={artwork.image_url}
+                                                srcSet={
+                                                    artwork.image_srcset ??
+                                                    undefined
+                                                }
+                                                sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 50vw"
+                                                decoding="async"
                                                 alt={artwork.alt_text}
                                                 className="h-full w-full rounded-lg object-contain transition-transform duration-700 ease-out group-hover/image:scale-[1.3]"
                                                 loading="lazy"
@@ -212,6 +229,9 @@ export default function GalleryIndex({
                 </main>
                 <ContactFooter />
             </div>
+            {modal.artwork && (
+                <ArtworkModal artwork={modal.artwork} onClose={modal.close} />
+            )}
         </>
     );
 }

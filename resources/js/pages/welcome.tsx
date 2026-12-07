@@ -4,33 +4,36 @@ import Header from '@/components/Header';
 import FilterBar from '@/components/FilterBar';
 import ArtworkHoverCue from '@/components/ArtworkHoverCue';
 import ContactFooter from '@/components/ContactFooter';
+import { ArtworkModal } from '@/components/ArtworkModal';
 import IntroAnimation from '@/components/ui/intro-animation';
+import { useArtworkModal } from '@/hooks/use-artwork-modal';
 import { useTranslation } from '@/lib/i18n';
 
 interface Artwork {
     id: number;
     title: string | null;
-    description: string | null;
     alt_text: string;
     image_url: string;
+    image_srcset?: string | null;
     category: { name: string; slug: string } | null;
-    view_count: number;
-    like_count: number;
-    created_at: string | null;
 }
 
 interface WelcomeProps {
-    artworks: Artwork[];
+    artworks: { data: Artwork[]; next_page_url: string | null };
+    introArtworks: Artwork[];
     categories: Array<{ id: number; name: string; slug: string }>;
+    selectedCategory: string;
 }
 
 function FeedCard({
     artwork,
+    imagesReady,
     liked,
     onSelect,
     onLike,
 }: {
     artwork: Artwork;
+    imagesReady: boolean;
     liked: boolean;
     onSelect: (artwork: Artwork) => void;
     onLike: (artwork: Artwork) => void;
@@ -71,7 +74,7 @@ function FeedCard({
     };
 
     return (
-        <article className="relative h-[100dvh] touch-manipulation snap-start snap-always overflow-hidden bg-card">
+        <article className="relative h-full touch-manipulation snap-start snap-always overflow-hidden bg-card">
             <button
                 type="button"
                 onClick={handleTap}
@@ -82,7 +85,14 @@ function FeedCard({
             >
                 <div className="h-full w-full bg-card">
                     <img
-                        src={artwork.image_url}
+                        src={imagesReady ? artwork.image_url : undefined}
+                        srcSet={
+                            imagesReady
+                                ? (artwork.image_srcset ?? undefined)
+                                : undefined
+                        }
+                        sizes="100vw"
+                        decoding="async"
                         alt={artwork.alt_text}
                         className="h-full w-full rounded-lg object-contain"
                         loading="lazy"
@@ -147,20 +157,102 @@ function FeedCard({
     );
 }
 
-export default function Welcome({ artworks, categories }: WelcomeProps) {
+export default function Welcome({
+    artworks,
+    introArtworks,
+    categories,
+    selectedCategory,
+}: WelcomeProps) {
     const { t } = useTranslation();
-    const [activeCategory, setActiveCategory] = useState('');
+    const modal = useArtworkModal();
+    const [visibleArtworks, setVisibleArtworks] = useState(artworks.data);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const collectionRef = useRef<HTMLElement>(null);
+    const [collectionImagesReady, setCollectionImagesReady] = useState(false);
+
+    useEffect(() => {
+        const collection = collectionRef.current;
+        if (!collection) return;
+        if (!('IntersectionObserver' in window)) {
+            setCollectionImagesReady(true);
+            return;
+        }
+
+        // Native lazy loading can fetch images a full screen below the intro.
+        // Start collection downloads when its heading enters the viewport.
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                setCollectionImagesReady(true);
+                observer.disconnect();
+            }
+        });
+        observer.observe(collection);
+        return () => observer.disconnect();
+    }, []);
+    const filterBarRef = useRef<HTMLDivElement>(null);
+
+    // The sticky filter bar covers the top of the viewport, so the feed is sized
+    // and snapped to the space below it: one artwork then fills the visible screen.
+    useEffect(() => {
+        const bar = filterBarRef.current;
+        if (!bar) return;
+        const root = document.documentElement;
+        const sync = () =>
+            root.style.setProperty('--feed-bar', `${bar.offsetHeight}px`);
+        sync();
+        const observer = new ResizeObserver(sync);
+        observer.observe(bar);
+        return () => {
+            observer.disconnect();
+            root.style.removeProperty('--feed-bar');
+        };
+    }, []);
+    const activeCategory =
+        categories.find((category) => category.slug === selectedCategory)
+            ?.name ?? '';
     const [likedIds, setLikedIds] = useState<Set<number>>(new Set());
 
-    const visibleArtworks =
-        activeCategory === ''
-            ? artworks
-            : artworks.filter(
-                  (artwork) => artwork.category?.name === activeCategory,
-              );
+    const changeCategory = (name: string) => {
+        const slug = categories.find(
+            (category) => category.name === name,
+        )?.slug;
+        router.get('/', slug ? { category: slug } : {}, {
+            preserveScroll: true,
+        });
+    };
+
+    const loadMore = () => {
+        if (!artworks.next_page_url || loadingMore) return;
+        setLoadingMore(true);
+        router.get(
+            artworks.next_page_url,
+            {},
+            {
+                only: ['artworks'],
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: (page) => {
+                    const next = (
+                        page.props.artworks as WelcomeProps['artworks']
+                    ).data;
+                    setVisibleArtworks((current) =>
+                        Array.from(
+                            new Map(
+                                [...current, ...next].map((artwork) => [
+                                    artwork.id,
+                                    artwork,
+                                ]),
+                            ).values(),
+                        ),
+                    );
+                },
+                onFinish: () => setLoadingMore(false),
+            },
+        );
+    };
 
     const openArtwork = (artwork: Artwork) => {
-        router.visit(`/gallery/${artwork.id}`);
+        void modal.open(artwork.id);
     };
 
     const likeArtwork = (artwork: Artwork) => {
@@ -184,12 +276,13 @@ export default function Welcome({ artworks, categories }: WelcomeProps) {
                         aria-label={t('welcome.aria_intro')}
                     >
                         <IntroAnimation
-                            items={artworks.map((artwork) => ({
+                            items={introArtworks.map((artwork) => ({
                                 image: artwork.image_url,
+                                srcSet: artwork.image_srcset ?? undefined,
                                 alt: artwork.alt_text,
                             }))}
                             onSelect={(index) => {
-                                const artwork = artworks[index];
+                                const artwork = introArtworks[index];
                                 if (artwork) openArtwork(artwork);
                             }}
                         />
@@ -197,6 +290,7 @@ export default function Welcome({ artworks, categories }: WelcomeProps) {
 
                     <section
                         id="art-library"
+                        ref={collectionRef}
                         className="mx-auto max-w-[1440px] px-5 pb-20 sm:px-8 sm:pb-28 lg:px-12"
                         aria-label={t('welcome.aria_collection')}
                     >
@@ -210,10 +304,13 @@ export default function Welcome({ artworks, categories }: WelcomeProps) {
                             {t('welcome.intro')}
                         </p>
 
-                        <div className="sticky top-0 z-30 -mx-5 bg-background px-5 sm:static sm:z-auto sm:mx-0 sm:px-0">
+                        <div
+                            ref={filterBarRef}
+                            className="sticky top-0 z-30 -mx-5 bg-background px-5 max-sm:*:mb-0 sm:static sm:z-auto sm:mx-0 sm:px-0"
+                        >
                             <FilterBar
                                 active={activeCategory}
-                                onChange={setActiveCategory}
+                                onChange={changeCategory}
                                 categories={categories.map(
                                     (category) => category.name,
                                 )}
@@ -224,11 +321,15 @@ export default function Welcome({ artworks, categories }: WelcomeProps) {
                             {t('welcome.scroll')}
                         </p>
 
-                        <div className="h-[100dvh] snap-y snap-mandatory [scrollbar-width:none] overflow-y-scroll sm:hidden [&::-webkit-scrollbar]:hidden">
+                        <div
+                            data-feed
+                            className="h-[calc(100dvh-var(--feed-bar,0px))] snap-y snap-mandatory snap-start scroll-mt-[var(--feed-bar,0px)] [scrollbar-width:none] overflow-y-scroll sm:hidden [&::-webkit-scrollbar]:hidden"
+                        >
                             {visibleArtworks.map((artwork) => (
                                 <FeedCard
                                     key={artwork.id}
                                     artwork={artwork}
+                                    imagesReady={collectionImagesReady}
                                     liked={likedIds.has(artwork.id)}
                                     onSelect={openArtwork}
                                     onLike={likeArtwork}
@@ -254,17 +355,22 @@ export default function Welcome({ artworks, categories }: WelcomeProps) {
                                     >
                                         <div className="aspect-[4/5] w-full bg-card">
                                             <img
-                                                src={artwork.image_url}
-                                                alt={artwork.alt_text}
-                                                className="h-full w-full rounded-lg object-contain transition-transform duration-700 ease-out group-hover/image:scale-[1.035]"
-                                                loading={
-                                                    index < 3 ? 'eager' : 'lazy'
-                                                }
-                                                fetchPriority={
-                                                    index === 0
-                                                        ? 'high'
+                                                src={
+                                                    collectionImagesReady
+                                                        ? artwork.image_url
                                                         : undefined
                                                 }
+                                                srcSet={
+                                                    collectionImagesReady
+                                                        ? (artwork.image_srcset ??
+                                                          undefined)
+                                                        : undefined
+                                                }
+                                                sizes="(min-width: 1440px) 427px, (min-width: 1024px) calc((100vw - 160px) / 3), calc(100vw - 64px)"
+                                                decoding="async"
+                                                alt={artwork.alt_text}
+                                                className="h-full w-full rounded-lg object-contain transition-transform duration-700 ease-out group-hover/image:scale-[1.035]"
+                                                loading="lazy"
                                             />
                                         </div>
                                         <span className="absolute top-4 right-4 grid h-8 w-8 place-items-center rounded-full bg-accent/90 text-[10px] font-semibold backdrop-blur-sm">
@@ -291,10 +397,51 @@ export default function Welcome({ artworks, categories }: WelcomeProps) {
                                 </article>
                             ))}
                         </div>
+                        {artworks.next_page_url && (
+                            <div className="mt-12 text-center">
+                                <button
+                                    type="button"
+                                    onClick={loadMore}
+                                    disabled={loadingMore}
+                                    className="inline-flex items-center gap-2 rounded-full bg-primary-blue px-8 py-3 text-sm font-semibold tracking-[0.1em] text-primary-on-blue uppercase transition-colors hover:bg-primary-blue/90 active:bg-primary-blue/70 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    {loadingMore ? (
+                                        <>
+                                            <svg
+                                                className="h-5 w-5 animate-spin"
+                                                viewBox="0 0 24 24"
+                                                aria-hidden="true"
+                                            >
+                                                <circle
+                                                    className="opacity-25"
+                                                    cx="12"
+                                                    cy="12"
+                                                    r="10"
+                                                    stroke="currentColor"
+                                                    strokeWidth="4"
+                                                    fill="none"
+                                                />
+                                                <path
+                                                    className="opacity-75"
+                                                    fill="currentColor"
+                                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                                />
+                                            </svg>
+                                            {t('welcome.loading')}
+                                        </>
+                                    ) : (
+                                        t('welcome.load_more')
+                                    )}
+                                </button>
+                            </div>
+                        )}
                     </section>
                 </main>
                 <ContactFooter />
             </div>
+            {modal.artwork && (
+                <ArtworkModal artwork={modal.artwork} onClose={modal.close} />
+            )}
         </>
     );
 }
