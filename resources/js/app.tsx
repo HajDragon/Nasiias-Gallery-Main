@@ -40,6 +40,19 @@ void createInertiaApp({
         }
     },
     strictMode: true,
+    defaults: {
+        // In-app visits; the rule lives in views/partials/page-transitions.blade.php.
+        visitOptions: (href, options) => {
+            const to = new URL(href, window.location.href).pathname;
+            const switchesPage =
+                (options.method ?? 'get') === 'get' &&
+                to !== window.location.pathname;
+
+            return switchesPage && window.animatesTo(to)
+                ? { viewTransition: true }
+                : {};
+        },
+    },
     withApp(app) {
         return (
             <TooltipProvider delayDuration={0}>
