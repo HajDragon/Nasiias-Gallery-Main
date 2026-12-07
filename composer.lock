@@ -6782,16 +6782,16 @@
         },
         {
             "name": "spatie/laravel-activitylog",
-            "version": "5.1.5",
+            "version": "5.1.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/spatie/laravel-activitylog.git",
-                "reference": "aaeec9fe386fb51a98413e7757bcd9b0630d0638"
+                "reference": "9621997a5b1914c0b05ac4ebaf18b63cd99bb85e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/spatie/laravel-activitylog/zipball/aaeec9fe386fb51a98413e7757bcd9b0630d0638",
-                "reference": "aaeec9fe386fb51a98413e7757bcd9b0630d0638",
+                "url": "https://api.github.com/repos/spatie/laravel-activitylog/zipball/9621997a5b1914c0b05ac4ebaf18b63cd99bb85e",
+                "reference": "9621997a5b1914c0b05ac4ebaf18b63cd99bb85e",
                 "shasum": ""
             },
             "require": {
@@ -6859,7 +6859,7 @@
             ],
             "support": {
                 "issues": "https://github.com/spatie/laravel-activitylog/issues",
-                "source": "https://github.com/spatie/laravel-activitylog/tree/5.1.5"
+                "source": "https://github.com/spatie/laravel-activitylog/tree/5.1.6"
             },
             "funding": [
                 {
@@ -6871,20 +6871,20 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-13T09:33:51+00:00"
+            "time": "2026-11-30T14:46:44+00:00"
         },
         {
             "name": "spatie/laravel-medialibrary",
-            "version": "11.23.14",
+            "version": "11.23.15",
             "source": {
                 "type": "git",
                 "url": "https://github.com/spatie/laravel-medialibrary.git",
-                "reference": "d6b2817c1c52fb2442f9623aeb9d50418906693c"
+                "reference": "1a38ea7eeb6dc089eec575eaaf04e43f37284839"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/spatie/laravel-medialibrary/zipball/d6b2817c1c52fb2442f9623aeb9d50418906693c",
-                "reference": "d6b2817c1c52fb2442f9623aeb9d50418906693c",
+                "url": "https://api.github.com/repos/spatie/laravel-medialibrary/zipball/1a38ea7eeb6dc089eec575eaaf04e43f37284839",
+                "reference": "1a38ea7eeb6dc089eec575eaaf04e43f37284839",
                 "shasum": ""
             },
             "require": {
@@ -6969,7 +6969,7 @@
             ],
             "support": {
                 "issues": "https://github.com/spatie/laravel-medialibrary/issues",
-                "source": "https://github.com/spatie/laravel-medialibrary/tree/11.23.14"
+                "source": "https://github.com/spatie/laravel-medialibrary/tree/11.23.15"
             },
             "funding": [
                 {
@@ -6981,7 +6981,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-23T14:45:56+00:00"
+            "time": "2026-11-30T18:39:51+00:00"
         },
         {
             "name": "spatie/laravel-package-tools",
