@@ -169,4 +169,4 @@ jobs:
           php artisan migrate --force --database=sqlite
 
       - name: Run Security Tests
-        run: php artisan test --filter=Security
+        run: php artisan test --testsuite=Security

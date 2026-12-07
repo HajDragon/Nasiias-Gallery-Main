@@ -6,10 +6,13 @@ namespace Tests\Security;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class HeadersTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_csp_header_present_on_web_routes(): void
     {
         // Arrange
@@ -86,15 +89,19 @@ class HeadersTest extends TestCase
         $this->assertStringContainsString('script-src', $csp);
     }
 
-    public function test_admin_panel_login_has_csp(): void
+    public function test_unsafe_eval_is_allowed_for_admin_pages_only_in_production(): void
     {
-        // Act
-        $response = $this->get('/admin/login');
+        // Arrange: production, where unsafe-eval is otherwise absent.
+        $this->app['env'] = 'production';
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
 
-        // Assert
-        $csp = $response->headers->get('Content-Security-Policy');
-        $this->assertNotNull($csp);
-        $this->assertStringContainsString("default-src 'self'", $csp);
+        // Act
+        $adminCsp = $this->actingAs($admin)->get('/admin')->headers->get('Content-Security-Policy');
+        $publicCsp = $this->get('/')->headers->get('Content-Security-Policy');
+
+        // Assert: Filament's Alpine needs it; the public site must not get it.
+        $this->assertStringContainsString("'unsafe-eval'", $adminCsp);
+        $this->assertStringNotContainsString("'unsafe-eval'", $publicCsp);
     }
 
     public function test_admin_panel_authenticated_has_csp(): void

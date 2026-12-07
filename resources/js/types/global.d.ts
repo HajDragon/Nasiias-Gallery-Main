@@ -55,5 +55,6 @@ declare module 'react' {
 declare global {
     interface Window {
         __INERTIA_APP_ROOT__: string;
+        animatesTo: (path: string) => boolean;
     }
 }

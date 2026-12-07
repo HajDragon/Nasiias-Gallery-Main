@@ -84,6 +84,11 @@ class SecurityHeaders
         } else {
             // Production: allow inline scripts for Inertia (nonce-based would be better but requires more setup)
             $scriptSrc[] = "'unsafe-inline'"; // TODO: Replace with nonce-based approach
+
+            if ($isAdmin) {
+                // Filament's Alpine build evaluates expressions at runtime; without this the panel renders blank.
+                $scriptSrc[] = "'unsafe-eval'";
+            }
         }
 
         $directives[] = 'script-src '.implode(' ', $scriptSrc);

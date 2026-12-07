@@ -7,6 +7,7 @@ namespace App\Actions;
 use App\Models\Artwork;
 use App\Rules\ValidArtworkImage;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -42,6 +43,21 @@ class ProcessArtworkImageAction
         ])->save();
 
         return $media;
+    }
+
+    /**
+     * Attach a photo the editor has already written to the public disk.
+     */
+    public function executeFromDisk(Artwork $artwork, string $path): Media
+    {
+        $fullPath = Storage::disk('public')->path($path);
+        $mimeType = (string) mime_content_type($fullPath);
+
+        // The editor names every export .webp, even when the browser could only encode PNG.
+        $extension = ValidArtworkImage::ACCEPTED_MIME_TYPES[$mimeType][0] ?? pathinfo($path, PATHINFO_EXTENSION);
+        $name = pathinfo($path, PATHINFO_FILENAME).'.'.$extension;
+
+        return $this->execute($artwork, new UploadedFile($fullPath, $name, $mimeType, null, true));
     }
 
     /**
