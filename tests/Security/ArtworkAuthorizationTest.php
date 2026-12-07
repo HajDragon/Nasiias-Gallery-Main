@@ -5,15 +5,21 @@ declare(strict_types=1);
 namespace Tests\Security;
 
 use App\Enums\UserRole;
+use App\Filament\Resources\Artworks\Pages\ListArtworks;
 use App\Models\Artwork;
 use App\Models\Category;
 use App\Models\User;
+use Filament\Actions\DeleteAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\Concerns\SubmitsArtworkForm;
 use Tests\TestCase;
 
 class ArtworkAuthorizationTest extends TestCase
 {
     use RefreshDatabase;
+    use SubmitsArtworkForm;
 
     public function test_regular_user_cannot_access_artwork_crud_in_admin(): void
     {
@@ -22,16 +28,16 @@ class ArtworkAuthorizationTest extends TestCase
 
         // Act & Assert: List
         $response = $this->actingAs($user)->get('/admin/artworks');
-        $response->assertStatus(404);
+        $response->assertForbidden();
 
         // Act & Assert: Create
         $response = $this->actingAs($user)->get('/admin/artworks/create');
-        $response->assertStatus(404);
+        $response->assertForbidden();
 
         // Act & Assert: Edit
         $artwork = Artwork::factory()->create();
         $response = $this->actingAs($user)->get("/admin/artworks/{$artwork->id}/edit");
-        $response->assertStatus(404);
+        $response->assertForbidden();
     }
 
     public function test_admin_can_manage_all_artworks(): void
@@ -66,52 +72,25 @@ class ArtworkAuthorizationTest extends TestCase
         $response->assertOk();
     }
 
-    public function test_artwork_policy_enforced_on_delete(): void
+    public function test_admin_can_delete_artwork(): void
     {
-        // Arrange
-        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
         $artwork = Artwork::factory()->create();
 
-        // Act
-        $response = $this->actingAs($admin)->delete("/admin/artworks/{$artwork->id}");
+        Livewire::test(ListArtworks::class)->callTableAction(DeleteAction::class, $artwork);
 
-        // Assert: Policy allows admin to delete
-        $this->assertTrue($admin->can('delete', $artwork));
-    }
-
-    public function test_regular_user_cannot_delete_artwork(): void
-    {
-        // Arrange
-        $user = User::factory()->create(['role' => UserRole::User]);
-        $artwork = Artwork::factory()->create();
-
-        // Act: Regular user cannot access admin panel at all
-        $response = $this->actingAs($user)->delete("/admin/artworks/{$artwork->id}");
-
-        // Assert
-        $response->assertStatus(404);
+        $this->assertModelMissing($artwork);
     }
 
     public function test_artwork_form_validation_enforced(): void
     {
-        // Arrange
-        $admin = User::factory()->create(['role' => UserRole::Admin]);
-        $category = Category::factory()->create();
+        Storage::fake('public');
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
 
-        // Act & Assert: Test title required
-        $response = $this->actingAs($admin)->from('/admin/artworks/create')->post('/admin/artworks', [
-            'title' => '',
-            'category_id' => $category->id,
-            'description' => 'Test',
-        ]);
-        $response->assertSessionHasErrors('title');
+        $this->submitArtwork(['title' => ''])->assertHasFormErrors(['title']);
+        $this->submitArtwork(['category_id' => null])->assertHasFormErrors(['category_id']);
+        $this->submitArtwork(['file' => null])->assertHasFormErrors(['file']);
 
-        // Act & Assert: Test category required
-        $response = $this->actingAs($admin)->from('/admin/artworks/create')->post('/admin/artworks', [
-            'title' => 'Test',
-            'category_id' => '',
-            'description' => 'Test',
-        ]);
-        $response->assertSessionHasErrors('category_id');
+        $this->assertDatabaseCount('artworks', 0);
     }
 }
