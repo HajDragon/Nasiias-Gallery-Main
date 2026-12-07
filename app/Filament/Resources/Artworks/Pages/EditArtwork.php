@@ -8,12 +8,14 @@ use App\Models\Artwork;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 class EditArtwork extends EditRecord
 {
     protected static string $resource = ArtworkResource::class;
+
+    // A photo that fails to process must not leave the other changes saved.
+    protected ?bool $hasDatabaseTransactions = true;
 
     protected function getHeaderActions(): array
     {
@@ -118,19 +120,7 @@ class EditArtwork extends EditRecord
             return $record;
         }
 
-        $fullPath = Storage::disk('public')->path($photo);
-
-        if (file_exists($fullPath)) {
-            $uploadedFile = new UploadedFile(
-                $fullPath,
-                basename($fullPath),
-                mime_content_type($fullPath) ?: null,
-                null,
-                true
-            );
-
-            app(ProcessArtworkImageAction::class)->execute($record, $uploadedFile);
-        }
+        app(ProcessArtworkImageAction::class)->executeFromDisk($record, $photo);
 
         return $record;
     }

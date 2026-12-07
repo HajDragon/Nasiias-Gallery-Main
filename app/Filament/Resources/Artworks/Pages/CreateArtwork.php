@@ -8,12 +8,13 @@ use App\Jobs\NotifySubscribersOfNewArtwork;
 use App\Models\Artwork;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 
 class CreateArtwork extends CreateRecord
 {
     protected static string $resource = ArtworkResource::class;
+
+    // A photo that fails to process must not leave an artwork behind.
+    protected ?bool $hasDatabaseTransactions = true;
 
     /**
      * Whether opted-in users should receive an email about this upload.
@@ -43,20 +44,7 @@ class CreateArtwork extends CreateRecord
         $artwork = static::getModel()::create($data);
 
         if (is_string($filePath) && $filePath !== '') {
-            $disk = Storage::disk('public');
-            $fullPath = $disk->path($filePath);
-
-            if (file_exists($fullPath)) {
-                $uploadedFile = new UploadedFile(
-                    $fullPath,
-                    basename($fullPath),
-                    mime_content_type($fullPath) ?: null,
-                    null,
-                    true
-                );
-
-                app(ProcessArtworkImageAction::class)->execute($artwork, $uploadedFile);
-            }
+            app(ProcessArtworkImageAction::class)->executeFromDisk($artwork, $filePath);
         }
 
         return $artwork;
@@ -74,6 +62,6 @@ class CreateArtwork extends CreateRecord
         /** @var Artwork $artwork */
         $artwork = $this->getRecord();
 
-        NotifySubscribersOfNewArtwork::dispatch($artwork);
+        NotifySubscribersOfNewArtwork::dispatch($artwork)->afterCommit();
     }
 }
