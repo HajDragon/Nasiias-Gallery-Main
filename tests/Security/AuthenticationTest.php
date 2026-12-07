@@ -23,7 +23,7 @@ class AuthenticationTest extends TestCase
         $response = $this->actingAs($user)->get('/admin');
 
         // Assert: Verify the results
-        $response->assertStatus(404);
+        $response->assertForbidden();
     }
 
     public function test_admin_user_can_access_admin_panel(): void
@@ -58,7 +58,8 @@ class AuthenticationTest extends TestCase
     {
         // Arrange
         $user = User::factory()->create();
-        $originalSessionId = $this->getSession()->getId();
+        $this->get('/login');
+        $originalSessionId = session()->getId();
 
         // Act
         $this->post('/login', [
@@ -66,9 +67,10 @@ class AuthenticationTest extends TestCase
             'password' => 'password',
         ]);
 
-        $newSessionId = $this->getSession()->getId();
+        $newSessionId = session()->getId();
 
         // Assert
+        $this->assertAuthenticatedAs($user);
         $this->assertNotEquals($originalSessionId, $newSessionId);
     }
 
@@ -80,23 +82,25 @@ class AuthenticationTest extends TestCase
         // Act: Attempt to manipulate role via mass assignment
         $response = $this->actingAs($user)->patch('/settings/profile', [
             'display_name' => 'Hacker',
+            'email' => $user->email,
             'role' => 'admin',
         ]);
 
         $user->refresh();
 
-        // Assert
+        // Assert: the update went through, without the role
+        $response->assertSessionHasNoErrors();
+        $this->assertSame('Hacker', $user->display_name);
         $this->assertEquals(UserRole::User, $user->role);
     }
 
     public function test_idor_on_artwork_resource_blocked(): void
     {
         // Arrange
-        $admin1 = User::factory()->create(['role' => UserRole::Admin]);
         $admin2 = User::factory()->create(['role' => UserRole::Admin]);
-        $artwork = Artwork::factory()->create(['user_id' => $admin1->id]);
+        $artwork = Artwork::factory()->create();
 
-        // Act: Admin2 tries to access Admin1's artwork edit page
+        // Act: artworks have no owner, so any admin can edit any of them
         $response = $this->actingAs($admin2)->get("/admin/artworks/{$artwork->id}/edit");
 
         // Assert: Should still work for admins (they can see all)
