@@ -67,4 +67,4 @@ jobs:
             | ssh -i "$RUNNER_TEMP/key" -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o BatchMode=yes nasiia@85.215.222.228 deploy
 
       - name: Smoke test
-        run: curl --fail --retry 5 --retry-delay 3 --retry-all-errors -sS -o /dev/null http://85.215.222.228/up
+        run: curl --fail --retry 5 --retry-delay 3 --retry-all-errors -sS -o /dev/null https://gallery.hanger18.online/up
