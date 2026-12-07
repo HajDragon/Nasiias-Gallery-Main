@@ -28,6 +28,7 @@ return [
         'home' => 'Home',
         'gallery' => 'Gallery',
         'contact' => 'Contact us',
+        'admin' => 'Admin',
         'account' => 'Account',
         'settings' => 'Settings',
         'log_out' => 'Log out',

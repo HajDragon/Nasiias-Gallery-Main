@@ -29,6 +29,7 @@ export default function Header() {
     const isHome = path === '/';
     const isGallery = path.startsWith('/gallery');
     const user = page.props.auth?.user ?? null;
+    const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
     const getInitials = useInitials();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -62,15 +63,15 @@ export default function Header() {
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-10 w-10 justify-self-start"
+                                className="size-14 justify-self-start"
                                 aria-label={t('nav.menu')}
                                 aria-expanded={mobileMenuOpen}
                             >
                                 {mobileMenuOpen ? (
-                                    <X className="h-5 w-5" aria-hidden="true" />
+                                    <X className="size-8" aria-hidden="true" />
                                 ) : (
                                     <Menu
-                                        className="h-5 w-5"
+                                        className="size-8"
                                         aria-hidden="true"
                                     />
                                 )}
@@ -93,10 +94,13 @@ export default function Header() {
                         </Link>
 
                         {/* Right column: empty spacer (for symmetry) */}
-                        <div className="w-10" aria-hidden="true" />
+                        <div className="w-14" aria-hidden="true" />
                     </div>
 
-                    <SheetContent side="left" className="w-72 p-0 sm:w-80">
+                    <SheetContent
+                        side="left"
+                        className="w-72 border-border/15 p-0 sm:w-80"
+                    >
                         <nav
                             className="flex flex-1 flex-col overflow-y-auto px-4 py-6"
                             aria-label={t('nav.main')}
@@ -207,6 +211,14 @@ export default function Header() {
                                         {link.label}
                                     </Link>
                                 ))}
+                                {isAdmin && (
+                                    <a
+                                        href="/admin"
+                                        className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-foreground/70 transition-colors hover:bg-accent hover:text-foreground"
+                                    >
+                                        {t('nav.admin')}
+                                    </a>
+                                )}
                             </div>
                         </nav>
                     </SheetContent>
@@ -262,6 +274,14 @@ export default function Header() {
                         >
                             {t('nav.contact')}
                         </a>
+                        {isAdmin && (
+                            <a
+                                href="/admin"
+                                className="shrink-0 rounded-full px-3 py-2 text-xs font-semibold tracking-[0.14em] whitespace-nowrap uppercase transition-colors hover:bg-header-foreground/10 sm:px-5 sm:py-2.5 sm:text-sm"
+                            >
+                                {t('nav.admin')}
+                            </a>
+                        )}
                         {user ? (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
