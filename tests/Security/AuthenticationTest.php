@@ -44,7 +44,14 @@ class AuthenticationTest extends TestCase
         $response = $this->get('/admin');
 
         // Assert
-        $response->assertRedirect('/admin/login');
+        $response->assertRedirect('/login');
+    }
+
+    public function test_filament_login_page_does_not_exist_and_non_admins_cannot_enter(): void
+    {
+        $this->get('/admin/login')->assertNotFound();
+
+        $this->actingAs(User::factory()->create(['role' => UserRole::User]))->get('/admin')->assertForbidden();
     }
 
     public function test_session_regenerated_on_login(): void

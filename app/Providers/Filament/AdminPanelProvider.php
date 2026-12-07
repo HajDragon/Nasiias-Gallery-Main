@@ -8,6 +8,7 @@ use App\Filament\Widgets\GalleryStats;
 use App\Filament\Widgets\LatestEmails;
 use App\Http\Middleware\EnsureUserHasAdminRole;
 use App\Http\Middleware\SecurityHeaders;
+use App\Livewire\SiteTopbar;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -21,6 +22,7 @@ use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Vite;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\HtmlString;
@@ -34,7 +36,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->topbarLivewireComponent(SiteTopbar::class)
             ->colors([
                 'primary' => Color::hex('#293241'),
                 'info' => Color::hex('#98C1D9'),
@@ -45,7 +47,13 @@ class AdminPanelProvider extends PanelProvider
             ->font('Libron', provider: LocalFontProvider::class)
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
-                fn (): HtmlString => new HtmlString('<link rel="stylesheet" href="/css/nastia.css">')
+                fn (): HtmlString => new HtmlString('<link rel="stylesheet" href="/css/nastia.css">'.view('partials.page-transitions')->render())
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): HtmlString => new HtmlString(
+                    app(Vite::class)->reactRefresh().app(Vite::class)(['resources/js/admin-toggle.tsx'])
+                )
             )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

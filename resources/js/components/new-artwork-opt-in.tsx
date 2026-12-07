@@ -94,7 +94,7 @@ export default function NewArtworkOptIn() {
             role="dialog"
             aria-label={t('notifications.new_artwork_aria')}
             aria-live="polite"
-            className="animate-in fade-in slide-in-from-bottom-4 fixed right-4 bottom-4 z-[70] w-[calc(100vw-2rem)] max-w-sm duration-500"
+            className="fixed right-4 bottom-4 z-[70] w-[calc(100vw-2rem)] max-w-sm animate-in duration-500 fade-in slide-in-from-bottom-4"
         >
             <div className="rounded-xl border border-main-line bg-main-surface p-4 shadow-xl">
                 <div className="flex items-start gap-3">
