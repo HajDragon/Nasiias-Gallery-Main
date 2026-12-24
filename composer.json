@@ -38,7 +38,7 @@
         "symfony/property-info": "^8.1",
         "symfony/routing": "^7.4",
         "symfony/serializer": "^7.4",
-        "symfony/string": "^7.4",
+        "symfony/string": "^8.2",
         "symfony/translation": "^7.4",
         "symfony/type-info": "^7.4",
         "symfony/uid": "^7.4",
